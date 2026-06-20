@@ -1,0 +1,261 @@
+:root {
+  --bg: #0f1115;
+  --panel: #171a21;
+  --panel-border: #262b36;
+  --header: #1c2029;
+  --text: #e6e9ef;
+  --muted: #8b93a3;
+  --accent: #d68a5c; /* Claude-ish terracotta */
+  --live: #57c98b;
+  --idle-c: #6b7280;
+  --ended: #c8576b;
+  --row: #1b1f28;
+  --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font: 14px/1.5 ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.topbar {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  padding: 14px 22px;
+  border-bottom: 1px solid var(--panel-border);
+  position: sticky;
+  top: 0;
+  background: rgba(15, 17, 21, 0.92);
+  backdrop-filter: blur(6px);
+  z-index: 5;
+}
+.brand {
+  font-weight: 650;
+  letter-spacing: 0.2px;
+}
+.sub {
+  color: var(--muted);
+  font-size: 12px;
+  font-family: var(--mono);
+}
+
+/* The container the stream pipes into. */
+#sessions-root {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  gap: 16px;
+  padding: 20px 22px 60px;
+  align-items: start;
+}
+
+/* Empty state — centred across the whole grid. */
+.empty {
+  grid-column: 1 / -1;
+  text-align: center;
+  color: var(--muted);
+  padding: 18vh 0;
+  font-family: var(--mono);
+  font-size: 15px;
+}
+
+/* --- panel --------------------------------------------------------------- */
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--panel-border);
+  border-radius: 12px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  max-height: 70vh;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.02), 0 8px 24px rgba(0, 0, 0, 0.25);
+  animation: panel-in 0.35s ease both;
+}
+@keyframes panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.panel > header {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 11px 14px;
+  background: var(--header);
+  border-bottom: 1px solid var(--panel-border);
+}
+.panel > header strong {
+  font-family: var(--mono);
+  font-size: 13px;
+  letter-spacing: 0.3px;
+}
+.panel > header .cwd {
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 11px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  flex: 1;
+  min-width: 0;
+  direction: rtl; /* keep the tail (project dir) visible when truncated */
+  text-align: left;
+}
+.panel > header .model {
+  color: var(--muted);
+  font-size: 10px;
+  font-family: var(--mono);
+  padding: 1px 6px;
+  border: 1px solid var(--panel-border);
+  border-radius: 999px;
+}
+.panel > header .status {
+  color: var(--live);
+  font-size: 11px;
+  font-family: var(--mono);
+  white-space: nowrap;
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--idle-c);
+  flex: none;
+}
+.dot.live {
+  background: var(--live);
+  box-shadow: 0 0 0 0 rgba(87, 201, 139, 0.6);
+  animation: pulse 1.8s ease-out infinite;
+}
+@keyframes pulse {
+  to {
+    box-shadow: 0 0 0 7px rgba(87, 201, 139, 0);
+  }
+}
+
+/* --- feed ---------------------------------------------------------------- */
+.feed {
+  list-style: none;
+  margin: 0;
+  padding: 6px;
+  overflow-y: auto;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.row {
+  padding: 6px 10px;
+  border-radius: 7px;
+  background: var(--row);
+  font-family: var(--mono);
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text);
+  /* Wrap long values (e.g. full file paths) onto more lines instead of
+     clipping. `anywhere` breaks an unbroken path at any character only when
+     needed, and keeps the grid column from being forced wider than its track. */
+  white-space: normal;
+  overflow-wrap: anywhere;
+  animation: row-in 0.4s ease both;
+}
+
+/* Tool rows: keep the tool label on its own and let the summary wrap in its
+   own column, so continuation lines hang-indent under the summary rather than
+   running back under the label. */
+.row.done {
+  display: flex;
+  align-items: baseline;
+}
+@keyframes row-in {
+  from {
+    opacity: 0;
+    transform: translateX(-6px);
+    background: rgba(214, 138, 92, 0.18);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.row .tool {
+  color: var(--accent);
+  font-weight: 600;
+  margin-right: 6px;
+  flex: none; /* don't shrink the label; only the summary wraps */
+}
+
+.row.idle {
+  background: transparent;
+  color: var(--idle-c);
+  text-align: center;
+  font-size: 11px;
+  letter-spacing: 1px;
+  padding: 3px 0;
+}
+
+.row.ended {
+  background: rgba(200, 87, 107, 0.12);
+  color: var(--ended);
+  text-align: center;
+  border: 1px solid rgba(200, 87, 107, 0.3);
+}
+
+/* Scrollbars in the feed. */
+.feed::-webkit-scrollbar {
+  width: 8px;
+}
+.feed::-webkit-scrollbar-thumb {
+  background: #2a3040;
+  border-radius: 8px;
+}
+
+/* --- flag / error banner ------------------------------------------------- */
+.banner {
+  max-width: 620px;
+  margin: 12vh auto;
+  padding: 28px 32px;
+  background: var(--panel);
+  border: 1px solid var(--panel-border);
+  border-radius: 14px;
+  line-height: 1.6;
+}
+.banner h2 {
+  margin-top: 0;
+  color: var(--accent);
+}
+.banner code {
+  font-family: var(--mono);
+  background: #0c0e12;
+  padding: 1px 6px;
+  border-radius: 5px;
+  font-size: 12.5px;
+}
+.banner .note {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--panel-border);
+  color: var(--muted);
+  font-size: 13px;
+}

@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Claude Code · live session canvas</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <div class="topbar">
+      <span class="brand">◇ Claude Code · live session canvas</span>
+      <span class="sub">declarative partial updates · out-of-order HTML streaming</span>
+    </div>
+
+    <!-- The entire client surface. The server streams `<template for="sessions">`
+         patches that route themselves here, before this marker, in order. -->
+    <main id="sessions-root">
+      <div class="empty">waiting for sessions…</div>
+      <?marker name="sessions">
+    </main>
+
+    <!-- Feature-detect banner (shown only when the experimental API is missing). -->
+    <template id="flag-banner">
+      <div class="banner">
+        <h2>This demo needs Chrome 148+ with experimental web features</h2>
+        <p>
+          It relies on <code>Element.prototype.streamAppendHTMLUnsafe</code> and
+          out-of-order HTML streaming, which are experimental.
+        </p>
+        <ol>
+          <li>Use <strong>Chrome 148 or newer</strong>.</li>
+          <li>
+            Open <code>chrome://flags/#enable-experimental-web-platform-features</code>
+            and set it to <strong>Enabled</strong>.
+          </li>
+          <li>Relaunch Chrome and reload this page.</li>
+        </ol>
+        <p class="note">
+          Do not use the html-setters polyfill — it buffers instead of streaming,
+          which makes panels pop in fully-formed at the end and destroys the effect.
+        </p>
+      </div>
+    </template>
+
+    <script type="module">
+      // This is essentially the whole client: feature-detect, then pipe the
+      // stream into the container. No event handlers, no routing, no diffing —
+      // the server's `<template for="…">` chunks place themselves.
+      const root = document.getElementById("sessions-root");
+
+      if (!Element.prototype.streamAppendHTMLUnsafe) {
+        const banner = document.getElementById("flag-banner").content.cloneNode(true);
+        document.body.replaceChildren(banner);
+      } else {
+        try {
+          const res = await fetch("/stream");
+          if (!res.ok || !res.body) throw new Error(`stream ${res.status}`);
+          // Drop the "waiting…" placeholder once we're connected; the marker
+          // (a processing instruction) stays so patches still have a target.
+          root.querySelector(".empty")?.remove();
+          await res.body
+            .pipeThrough(new TextDecoderStream())
+            .pipeTo(root.streamAppendHTMLUnsafe());
+        } catch (err) {
+          console.error(err);
+          const note = document.createElement("div");
+          note.className = "empty";
+          note.textContent = "stream disconnected — is the relay running? (npm run dev)";
+          root.append(note);
+        }
+      }
+    </script>
+  </body>
+</html>

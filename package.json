@@ -1,0 +1,14 @@
+{
+  "name": "claude-session-canvas",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Live Claude Code session canvas — a demo of Chrome's declarative partial updates (out-of-order HTML streaming).",
+  "scripts": {
+    "dev": "node src/server.ts",
+    "mock": "node mock/generate.ts"
+  },
+  "engines": {
+    "node": ">=23.6"
+  }
+}
